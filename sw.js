@@ -3,13 +3,13 @@
    Em cada atualização sobe a VERSAO (e o "?v=" no index.html).
    ========================================= */
 
-var VERSAO = "lembretes-v27";
+var VERSAO = "lembretes-v28";
 
 var FICHEIROS = [
   "./",
   "index.html",
-  "style.css?v=27",
-  "app.js?v=27",
+  "style.css?v=28",
+  "app.js?v=28",
   "manifest.json",
   "calendario.html",
   "icon-180.png",
@@ -71,7 +71,8 @@ self.addEventListener("fetch", function (evento) {
       });
       return resposta;
     }).catch(function () {
-      return caches.match(evento.request);
+      // ignoreSearch: encontra a cópia mesmo com "?n=..." no endereço (ex.: calendario.html?n=123)
+      return caches.match(evento.request, { ignoreSearch: true });
     })
   );
 });
