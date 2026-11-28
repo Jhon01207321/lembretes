@@ -1,0 +1,1240 @@
+/* =========================================
+   LEMBRETES - estilos
+   Vidro escuro monocromático: preto, cinzento e branco
+   ========================================= */
+
+/* ---------- Variáveis (cores e medidas) ---------- */
+:root {
+  --fundo: #000000;
+  --vidro: rgba(255, 255, 255, 0.055);
+  --vidro-forte: rgba(28, 28, 30, 0.72);
+  --borda: rgba(255, 255, 255, 0.08);
+  --texto: #ffffff;
+  --texto-2: rgba(255, 255, 255, 0.55);
+  --texto-3: rgba(255, 255, 255, 0.32);
+
+  --margem: 20px;          /* margem lateral igual em todo o lado */
+  --cartao-altura: 68px;   /* altura fixa dos cartões */
+
+  /* Zonas seguras do iPhone (em cima e em baixo) */
+  --seguro-topo: env(safe-area-inset-top, 0px);
+  --seguro-fundo: env(safe-area-inset-bottom, 0px);
+}
+
+/* Na pré-visualização do PC as zonas seguras são fixas, como no iPhone 15 */
+html.moldura {
+  --seguro-topo: 59px;
+  --seguro-fundo: 34px;
+}
+
+/* ---------- Base ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: "Inter", -apple-system, sans-serif;
+  overflow: hidden;              /* a página inteira nunca faz scroll */
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;    /* sem zoom com duplo toque */
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Inputs com 16px ou mais para o iPhone não fazer zoom */
+input, textarea, select {
+  font: inherit;
+  font-size: 16px;
+}
+
+/* Ícones: só linhas, sem preenchimento */
+svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- O "ecrã" da app ---------- */
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--fundo);
+}
+
+/* Na app instalada: body relativo (correção do bug do fundo do iPhone).
+   A altura certa (screen.height) é posta pelo app.js. */
+html.instalada body {
+  position: relative;
+}
+
+/* ---------- Moldura de iPhone 15 (só no PC) ---------- */
+html.moldura body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #161617;
+}
+
+html.moldura #app {
+  width: 393px;
+  height: 852px;
+  flex-shrink: 0;
+  border-radius: 55px;
+  box-shadow: 0 0 0 11px #2a2a2c, 0 0 0 13px #3a3a3c, 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.moldura-ilha,
+.moldura-casa {
+  display: none;
+}
+
+html.moldura .moldura-ilha {
+  display: block;
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 126px;
+  height: 37px;
+  margin-left: -63px;
+  border-radius: 20px;
+  background: #000;
+  z-index: 100;
+}
+
+html.moldura .moldura-casa {
+  display: block;
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 134px;
+  height: 5px;
+  margin-left: -67px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* ---------- Ecrãs ---------- */
+.ecra {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s 0.18s;
+}
+
+.ecra.ativo {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* Cabeçalho: título à esquerda, ícone à direita */
+.topo {
+  flex-shrink: 0;
+  height: calc(var(--seguro-topo) + 56px);
+  padding: var(--seguro-topo) var(--margem) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topo h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+/* Ícone solto (sem quadrado) e maior */
+.botao-icone {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto);
+  transition: opacity 0.15s;
+}
+
+.botao-icone svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2;
+}
+
+.botao-icone:active {
+  opacity: 0.5;
+}
+
+/* Zona que desliza (a única que faz scroll) */
+.conteudo {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 4px var(--margem) calc(var(--seguro-fundo) + 110px);
+}
+
+.conteudo::-webkit-scrollbar {
+  display: none;
+}
+
+.vazio {
+  margin-top: 120px;
+  text-align: center;
+  color: var(--texto-3);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ---------- Grupos e cartões dos Próximos ---------- */
+.grupo-titulo {
+  height: 36px;
+  padding-top: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-2);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.grupo {
+  margin-bottom: 8px;
+  border-radius: 20px;
+  background: var(--vidro);
+  border: 1px solid var(--borda);
+  overflow: hidden;
+}
+
+/* Cartão: grelha fixa de 3 colunas (hora | título | quanto falta) */
+.cartao {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  column-gap: 14px;
+  align-items: center;
+  height: var(--cartao-altura);
+  padding: 0 16px;
+  transition: background 0.15s;
+}
+
+.cartao + .cartao {
+  border-top: 1px solid var(--borda);
+}
+
+.cartao:active {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Esquerda: hora, separada do resto por uma linha fina */
+.cartao-esquerda {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding-right: 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cartao-hora {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+}
+
+/* "Dia todo" em duas linhas pequenas */
+.cartao-hora.dia-todo {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0;
+  color: var(--texto-2);
+}
+
+.cartao-meio {
+  min-width: 0;
+}
+
+.cartao-titulo,
+.cartao-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cartao-titulo {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.cartao-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--texto-2);
+  line-height: 18px;
+}
+
+/* Ponto branco: ainda falta adicionar ao Calendário */
+.ponto-calendario {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--texto);
+  vertical-align: 3px;
+}
+
+/* "em 6 dias" no fim da linha de baixo, em destaque */
+.sub-quando {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* Direita: só o visto dos concluídos */
+.cartao-direita svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Barra de navegação em pílula de vidro ---------- */
+.barra {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--seguro-fundo) + 6px);
+  transform: translateX(-50%);
+  width: 194px;
+  height: 62px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 31px;
+  background: var(--vidro-forte);
+  border: 1px solid var(--borda);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  z-index: 20;
+}
+
+.barra-marcador {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / 3);
+  height: 48px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.barra-botao {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-3);
+  transition: color 0.2s;
+}
+
+.barra-botao svg {
+  width: 26px;
+  height: 26px;
+}
+
+.barra-botao.ativo {
+  color: var(--texto);
+}
+
+/* ---------- Folha (painel que sobe de baixo) ---------- */
+.folha-fundo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0s 0.2s;
+  z-index: 30;
+}
+
+.folha-fundo.aberta {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s;
+}
+
+.folha {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--seguro-fundo) + 8px);
+  height: 76%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 32px;
+  background: rgba(22, 22, 24, 0.86);
+  border: 1px solid var(--borda);
+  -webkit-backdrop-filter: blur(30px) saturate(140%);
+  backdrop-filter: blur(30px) saturate(140%);
+  transform: translateY(calc(100% + 60px));
+  transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.3, 1);
+  z-index: 31;
+}
+
+.folha.aberta {
+  transform: none;
+}
+
+.folha-conteudo {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px var(--margem) 20px;
+}
+
+.folha-titulo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  margin-bottom: 16px;
+}
+
+
+.folha-rodape {
+  flex-shrink: 0;
+  padding: 0 var(--margem) 18px;
+}
+
+.folha-rodape:empty {
+  display: none;
+}
+
+/* ---------- Formulário ---------- */
+
+/* Caixas de texto (título e descrição) com altura fixa */
+.campo {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  background: var(--vidro);
+  border: 1px solid var(--borda);
+  color: var(--texto);
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+  transition: border-color 0.15s;
+}
+
+.campo::placeholder {
+  color: var(--texto-3);
+}
+
+.campo:focus {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+textarea.campo {
+  height: 84px;
+  padding: 14px 16px;
+  resize: none;
+  line-height: 1.35;
+}
+
+/* Abana quando falta o título */
+.campo.erro {
+  border-color: rgba(255, 255, 255, 0.6);
+  animation: abanar 0.3s;
+}
+
+@keyframes abanar {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.seccao-titulo {
+  height: 34px;
+  padding-top: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-2);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Grupo de linhas (como nas Definições do iPhone) */
+.linhas {
+  border-radius: 16px;
+  background: var(--vidro);
+  border: 1px solid var(--borda);
+  overflow: hidden;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 16px;
+  transition: background 0.15s;
+}
+
+.linha + .linha {
+  border-top: 1px solid var(--borda);
+}
+
+.linha:active {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.linha-nome,
+.linha-valor {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.linha-valor {
+  max-width: 190px;
+  color: var(--texto-2);
+}
+
+.linha svg {
+  width: 20px;
+  height: 20px;
+  color: var(--texto-2);
+}
+
+.linha.acao {
+  grid-template-columns: 1fr;
+  color: var(--texto);
+  font-weight: 500;
+}
+
+/* Dias da semana (7 colunas iguais) */
+.dias-semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--borda);
+}
+
+.dia-semana {
+  height: 36px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-2);
+  transition: background 0.15s, color 0.15s;
+}
+
+.dia-semana.escolhido {
+  background: var(--texto);
+  color: #000;
+}
+
+/* Botões de baixo */
+.botao-principal {
+  width: 100%;
+  height: 52px;
+  border-radius: 26px;
+  background: var(--texto);
+  color: #000;
+  font-size: 16px;
+  font-weight: 600;
+  transition: opacity 0.15s;
+}
+
+.botao-principal:active {
+  opacity: 0.7;
+}
+
+/* Botão secundário: adicionar ao Calendário */
+.botao-calendario {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  border-radius: 24px;
+  background: var(--vidro);
+  border: 1px solid var(--borda);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s;
+}
+
+.botao-calendario:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.botao-apagar {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--texto-2);
+}
+
+.botao-apagar.confirmar {
+  color: var(--texto);
+}
+
+/* ---------- Listas de escolha (feitas pela app) ---------- */
+
+/* Topo com seta para voltar ao formulário */
+.escolha-topo {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  height: 36px;
+  margin-bottom: 14px;
+}
+
+.escolha-topo .folha-titulo {
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.voltar {
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.voltar svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* Mês: cabeçalho com setas */
+.mes-topo {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  height: 44px;
+  margin-bottom: 6px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mes-topo button {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-2);
+}
+
+/* Grelha de 7 colunas para os dias do mês */
+.grelha-mes {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 4px;
+}
+
+.grelha-mes .cabeca {
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-3);
+}
+
+.dia-mes {
+  justify-self: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 21px;
+  font-size: 16px;
+  transition: background 0.15s;
+}
+
+.dia-mes.hoje {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.dia-mes.escolhido {
+  background: var(--texto);
+  color: #000;
+  font-weight: 700;
+}
+
+/* Grelha de botões iguais (horas, minutos, avisos) */
+.grelha {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.grelha.dois {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.grelha.tres {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.opcao {
+  height: 42px;
+  min-width: 0;
+  padding: 0 4px;
+  border-radius: 14px;
+  background: var(--vidro);
+  border: 1px solid var(--borda);
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s, color 0.15s;
+}
+
+.opcao.escolhido {
+  background: var(--texto);
+  color: #000;
+  font-weight: 600;
+}
+
+/* Hora grande escolhida no topo */
+.hora-grande {
+  height: 56px;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+/* ---------- Ecrã Calendário ---------- */
+
+/* Nome do mês com setas soltas dos lados */
+.cal-mes {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  height: 44px;
+  padding: 0 calc(var(--margem) - 10px);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cal-mes .botao-icone {
+  margin: 0;
+  color: var(--texto-2);
+}
+
+.cal-mes .botao-icone svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Grelha fixa: 7 colunas e sempre 6 semanas */
+.cal-grelha {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: 26px repeat(6, 44px);
+  padding: 0 calc(var(--margem) - 6px);
+}
+
+.cal-cabeca {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-3);
+  line-height: 26px;
+}
+
+.cal-dia {
+  position: relative;
+  justify-self: center;
+  width: 40px;
+  height: 40px;
+  margin-top: 2px;
+  border-radius: 20px;
+  font-size: 16px;
+  transition: background 0.15s, color 0.15s;
+}
+
+/* Hoje: bola cinzenta preenchida (diferente da bola branca do dia escolhido) */
+.cal-dia.hoje {
+  background: rgba(255, 255, 255, 0.2);
+  font-weight: 700;
+}
+
+.cal-dia.escolhido {
+  background: var(--texto);
+  color: #000;
+  font-weight: 700;
+}
+
+/* Ponto quando há alguma coisa nesse dia */
+.cal-ponto {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--texto);
+}
+
+.cal-dia.escolhido .cal-ponto {
+  background: #000;
+}
+
+/* Título do dia escolhido */
+.cal-dia-titulo {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 18px var(--margem) 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-2);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-lista {
+  padding-top: 8px;
+}
+
+.cal-vazio {
+  padding-top: 24px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--texto-3);
+}
+
+/* ---------- Concluído (dois toques no cartão) ---------- */
+.cartao.concluido .cartao-esquerda,
+.cartao.concluido .cartao-meio,
+.cartao.concluido .cartao-direita {
+  opacity: 0.4;
+}
+
+.cartao.concluido .cartao-titulo {
+  text-decoration: line-through;
+}
+
+/* ---------- Definições ---------- */
+
+/* Texto pequeno de explicação por baixo de cada grupo */
+.nota {
+  margin-top: 8px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--texto-3);
+}
+
+/* Folha mais baixa (para confirmações) */
+.folha.folha-curta {
+  height: auto;
+}
+
+.texto-folha {
+  margin-bottom: 12px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--texto-2);
+}
+
+.texto-folha b {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* Linha que não se toca (aviso geral dentro do formulário) */
+.linha.fixa {
+  color: var(--texto-2);
+}
+
+.linha.fixa:active {
+  background: none;
+}
+
+
+/* =========================================
+   LIQUID GLASS
+   Vidro mais forte em todo o lado: fundo com uma luz cinzenta suave
+   (para o vidro ter o que desfocar), brilho por cima, borda que apanha luz
+   e sombra por baixo. Tudo em preto, cinzento e branco.
+   ========================================= */
+
+:root {
+  /* Enchimento do vidro: mais claro em cima, mais escuro em baixo */
+  --lg-fundo: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 100%);
+  /* Linha de luz no topo + sombra por baixo */
+  --lg-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+               inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+               0 12px 32px rgba(0, 0, 0, 0.55);
+  --lg-desfoque: blur(24px) saturate(160%);
+}
+
+/* Luz de fundo muito suave (só cinzento), atrás de tudo */
+#app {
+  background:
+    radial-gradient(90% 45% at 50% -8%, rgba(255, 255, 255, 0.13), transparent 70%),
+    radial-gradient(70% 35% at 100% 105%, rgba(255, 255, 255, 0.06), transparent 70%),
+    #000;
+}
+
+.ecra {
+  background: transparent;
+}
+
+/* Base comum de todos os vidros */
+.vidro,
+.grupo,
+.linhas,
+.opcao,
+.botao-calendario,
+.campo {
+  background: var(--lg-fundo);
+  border: none;
+  box-shadow: var(--lg-sombra);
+  -webkit-backdrop-filter: var(--lg-desfoque);
+  backdrop-filter: var(--lg-desfoque);
+}
+
+/* Borda que apanha luz: forte em cima à esquerda, quase invisível no meio,
+   volta a brilhar em baixo à direita (como o vidro da Apple) */
+/* (a barra e a folha já têm posição própria, por isso não entram aqui) */
+.cal-painel,
+.grupo,
+.linhas,
+.opcao,
+.botao-calendario {
+  position: relative;
+}
+
+.vidro::before,
+.grupo::before,
+.linhas::before,
+.opcao::before,
+.botao-calendario::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  /* O ângulo da luz muda com a inclinação do telemóvel (--luz-angulo, posto pelo app.js) */
+  background: linear-gradient(var(--luz-angulo, 150deg),
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.16) 18%,
+    rgba(255, 255, 255, 0.03) 50%,
+    rgba(255, 255, 255, 0.10) 78%,
+    rgba(255, 255, 255, 0.30) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Os cartões e linhas ficam por cima da borda ao tocar */
+.grupo,
+.linhas {
+  border-radius: 22px;
+}
+
+/* Barra de navegação: vidro mais espesso */
+.barra {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border: none;
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+              inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+              0 16px 40px rgba(0, 0, 0, 0.7);
+}
+
+/* Bolha do separador ativo: uma gota de vidro dentro da barra */
+.barra-marcador {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35),
+              inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+              0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Folha: vidro escuro e espesso, para se ler bem */
+.folha {
+  background: linear-gradient(180deg, rgba(40, 40, 44, 0.78) 0%, rgba(18, 18, 20, 0.88) 100%);
+  border: none;
+  -webkit-backdrop-filter: blur(36px) saturate(180%);
+  backdrop-filter: blur(36px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 -10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.folha-fundo {
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* Caixas de texto: vidro sem borda desenhada (os inputs não aceitam ::before) */
+.campo {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.campo:focus {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25),
+              inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.campo.erro {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+/* Opções escolhidas e botão principal: branco com brilho */
+.opcao.escolhido,
+.dia-semana.escolhido,
+.dia-mes.escolhido,
+.cal-dia.escolhido,
+.botao-principal {
+  background: linear-gradient(180deg, #ffffff 0%, #d9d9dc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+/* Hoje no calendário: pequena gota de vidro */
+.cal-dia.hoje {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.10));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Painel do calendário */
+.cal-painel {
+  flex-shrink: 0;
+  margin: 0 var(--margem);
+  padding: 2px 4px 8px;
+  border-radius: 26px;
+}
+
+.cal-painel .cal-mes {
+  padding: 0;
+}
+
+.cal-painel .cal-grelha {
+  padding: 0;
+}
+
+/* Hoje e escolhido ao mesmo tempo: fica a bola branca */
+.cal-dia.hoje.escolhido {
+  background: linear-gradient(180deg, #ffffff 0%, #d9d9dc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+
+/* =========================================
+   ANIMAÇÕES (poucas, curtas e suaves)
+   ========================================= */
+
+/* Curva com um pequeno "ressalto" no fim, para parecer natural */
+:root {
+  --mola: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* 1) Grupos de cartões entram em cascata: sobem 10px e aparecem */
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+.anima-entrada .grupo-titulo,
+.anima-entrada .grupo,
+.anima-entrada .seccao-titulo,
+.anima-entrada .linhas {
+  animation: entrar 0.42s var(--suave) backwards; /* backwards: depois de acabar, o toque volta a funcionar */
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* 2) Ao carregar num cartão ou botão: encolhe muito ligeiramente */
+.cartao,
+.linha,
+.opcao,
+.botao-principal,
+.botao-calendario,
+.barra-botao,
+.botao-icone {
+  transition: transform 0.18s var(--suave), background 0.15s, opacity 0.15s;
+}
+
+.cartao:active,
+.linha:active,
+.opcao:active,
+.botao-principal:active,
+.botao-calendario:active {
+  transform: scale(0.98);
+}
+
+.barra-botao:active,
+.botao-icone:active {
+  transform: scale(0.88);
+}
+
+/* 3) Barra: a bolha do separador ativo desliza com um pequeno ressalto */
+.barra-marcador {
+  transition: transform 0.42s var(--mola);
+}
+
+/* 4) Folha: sobe com ressalto, e o conteúdo troca com um fade */
+.folha {
+  transition: transform 0.42s var(--mola);
+}
+
+@keyframes trocar {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.folha-conteudo.troca {
+  animation: trocar 0.25s var(--suave);
+}
+
+/* 5) Calendário: o mês novo entra pelo lado para onde se andou */
+@keyframes vir-da-direita {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes vir-da-esquerda {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.cal-grelha.troca-dir {
+  animation: vir-da-direita 0.3s var(--suave);
+}
+
+.cal-grelha.troca-esq {
+  animation: vir-da-esquerda 0.3s var(--suave);
+}
+
+/* O dia escolhido aparece com um pequeno "pop" */
+@keyframes pop {
+  0%   { transform: scale(0.7); }
+  100% { transform: scale(1); }
+}
+
+.cal-dia.escolhido {
+  animation: pop 0.3s var(--mola);
+}
+
+/* 6) Concluir: o cartão pisca suavemente e o visto salta */
+@keyframes brilho {
+  0%   { background: rgba(255, 255, 255, 0.12); }
+  100% { background: transparent; }
+}
+
+@keyframes saltar {
+  0%   { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.cartao.acabou-de-mudar {
+  animation: brilho 0.6s var(--suave);
+}
+
+.cartao.acabou-de-mudar .cartao-direita svg {
+  animation: saltar 0.4s var(--mola);
+}
+
+/* Quem pede menos movimento nas definições do iPhone não vê animações */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Interruptor (como os do iPhone, a preto e branco) ---------- */
+.interruptor {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: background 0.25s var(--suave);
+}
+
+/* A bolinha */
+.interruptor span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #dcdcdf 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 #fff;
+  transition: transform 0.32s var(--mola), background 0.25s;
+}
+
+/* Ligado: fundo branco e a bolinha escura vai para a direita */
+.interruptor.ligado {
+  background: linear-gradient(180deg, #ffffff 0%, #d9d9dc 100%);
+}
+
+.interruptor.ligado span {
+  transform: translateX(20px);
+  background: linear-gradient(180deg, #2c2c2f 0%, #121214 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}

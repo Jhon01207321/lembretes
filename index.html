@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <!-- Sem zoom: a página nunca aumenta nem diminui -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- Não aparecer no Google -->
+  <meta name="robots" content="noindex">
+
+  <!-- Definições para a app instalada no iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lembretes">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+
+  <title>Lembretes</title>
+
+  <!-- Letra Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- O "?v=" muda em cada atualização para o iPhone não usar ficheiros antigos -->
+  <link rel="stylesheet" href="style.css?v=22">
+</head>
+<body>
+
+  <!-- #app é o "ecrã do telemóvel". Tudo fica lá dentro. -->
+  <div id="app">
+
+    <!-- Só aparece na pré-visualização do PC (ilha dinâmica e barra de casa) -->
+    <div class="moldura-ilha"></div>
+    <div class="moldura-casa"></div>
+
+    <!-- ===== ECRÃ 1: PRÓXIMOS ===== -->
+    <section class="ecra ativo" id="ecra-proximos">
+      <header class="topo">
+        <h1>Próximos</h1>
+        <button class="botao-icone" id="botao-novo" aria-label="Novo">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+      <div class="conteudo desliza" id="lista-proximos">
+        <!-- Preenchido pelo app.js -->
+      </div>
+    </section>
+
+    <!-- ===== ECRÃ 2: CALENDÁRIO ===== -->
+    <section class="ecra" id="ecra-calendario">
+      <header class="topo">
+        <h1>Calendário</h1>
+      </header>
+      <!-- Mês: setas e nome do mês -->
+      <!-- Painel de vidro com o mês e a grelha -->
+      <div class="cal-painel vidro">
+      <div class="cal-mes">
+        <button class="botao-icone" id="cal-anterior" aria-label="Mês anterior">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <span id="cal-nome-mes"></span>
+        <button class="botao-icone" id="cal-seguinte" aria-label="Mês seguinte">
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <!-- Grelha fixa: 7 colunas x 6 linhas (preenchida pelo app.js) -->
+      <div class="cal-grelha" id="cal-grelha"></div>
+      </div>
+      <!-- Dia escolhido e o que há nesse dia -->
+      <div class="cal-dia-titulo" id="cal-dia-titulo"></div>
+      <div class="conteudo desliza cal-lista" id="cal-lista"></div>
+    </section>
+
+    <!-- ===== ECRÃ 3: DEFINIÇÕES ===== -->
+    <section class="ecra" id="ecra-definicoes">
+      <header class="topo">
+        <h1>Definições</h1>
+      </header>
+      <div class="conteudo desliza" id="lista-definicoes">
+        <!-- Preenchido pelo app.js -->
+      </div>
+      <!-- Escolher o ficheiro da cópia de segurança (escondido) -->
+      <input type="file" id="ficheiro-copia" accept=".json,application/json" hidden>
+    </section>
+
+    <!-- ===== BARRA DE NAVEGAÇÃO EM PÍLULA ===== -->
+    <nav class="barra vidro" id="barra">
+      <!-- Fundo branco suave que desliza para o separador ativo -->
+      <span class="barra-marcador" id="barra-marcador"></span>
+
+      <button class="barra-botao ativo" data-ecra="ecra-proximos" aria-label="Próximos">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </button>
+      <button class="barra-botao" data-ecra="ecra-calendario" aria-label="Calendário">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+      </button>
+      <button class="barra-botao" data-ecra="ecra-definicoes" aria-label="Definições">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </nav>
+
+    <!-- ===== FOLHA (painel que sobe de baixo) ===== -->
+    <!-- O fundo escuro fecha a folha quando se toca nele -->
+    <div class="folha-fundo" id="folha-fundo"></div>
+    <div class="folha vidro" id="folha">
+      <div class="folha-conteudo desliza" id="folha-conteudo">
+        <!-- Preenchido pelo app.js -->
+      </div>
+      <!-- Zona fixa em baixo da folha (botão Guardar) -->
+      <div class="folha-rodape" id="folha-rodape"></div>
+    </div>
+
+  </div>
+
+  <script src="app.js?v=22"></script>
+</body>
+</html>
