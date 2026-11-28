@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="robots" content="noindex">
+  <title>Lembretes · Calendário</title>
+  <style>
+    /* Página simples que só abre o evento no Calendário do iPhone */
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, "Inter", sans-serif;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 0 28px;
+      text-align: center;
+    }
+    p {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.6);
+    }
+    button {
+      height: 52px;
+      padding: 0 28px;
+      border: none;
+      border-radius: 26px;
+      background: #fff;
+      color: #000;
+      font-size: 16px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <p id="mensagem">A abrir o Calendário…</p>
+  <button id="botao" hidden>Abrir no Calendário</button>
+
+  <script>
+    /* Esta página abre no Safari (fora da app instalada), porque é no Safari
+       que o iPhone mostra o ecrã "Adicionar ao calendário".
+       O conteúdo do ficheiro .ics vem no fim do endereço, depois do "#". */
+
+    var texto = lerEvento();
+
+    function lerEvento() {
+      try {
+        return decodeURIComponent(location.hash.slice(1));
+      } catch (erro) {
+        return "";
+      }
+    }
+
+    // Se o Safari reaproveitar esta página e só mudar o que vem depois do "#"
+    window.addEventListener("hashchange", function () {
+      texto = lerEvento();
+      if (texto && navigator.serviceWorker && navigator.serviceWorker.controller) abrir();
+    });
+
+    var mensagem = document.getElementById("mensagem");
+    var botao = document.getElementById("botao");
+
+    // Guardar o ficheiro e abrir calendario.ics (entregue pelo sw.js como "text/calendar")
+    function abrir() {
+      var resposta = new Response(texto, {
+        headers: { "Content-Type": "text/calendar; charset=utf-8" }
+      });
+      caches.open("lembretes-ics").then(function (cache) {
+        return cache.put("calendario.ics", resposta);
+      }).then(function () {
+        location.href = "calendario.ics?n=" + Date.now();
+        mensagem.textContent = "Depois de adicionares, volta à app Lembretes.";
+        botao.hidden = false;
+      });
+    }
+
+    // Sem service worker: abrir o ficheiro diretamente
+    function abrirSemServiceWorker() {
+      location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(texto);
+      mensagem.textContent = "Depois de adicionares, volta à app Lembretes.";
+      botao.hidden = false;
+    }
+
+    botao.addEventListener("click", function () {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) abrir();
+      else abrirSemServiceWorker();
+    });
+
+    if (!texto) {
+      mensagem.textContent = "Não há nenhum evento para abrir.";
+    } else if (!("serviceWorker" in navigator) || !("caches" in window)) {
+      abrirSemServiceWorker();
+    } else if (navigator.serviceWorker.controller) {
+      abrir();
+    } else {
+      // Primeira vez neste Safari: ligar o service worker e esperar que ele controle a página
+      navigator.serviceWorker.register("sw.js");
+      var desistir = setTimeout(abrirSemServiceWorker, 4000);
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        clearTimeout(desistir);
+        abrir();
+      });
+    }
+  </script>
+</body>
+</html>

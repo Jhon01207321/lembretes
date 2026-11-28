@@ -1300,6 +1300,17 @@ function descarregarIcs(itens, nome) {
 // (calendario.ics): é o service worker (sw.js) que o entrega ao iPhone,
 // como se viesse da internet, e assim o iPhone abre o ecrã do Calendário.
 function abrirIcs(texto, nome) {
+  // Na app instalada no ecrã principal, o iPhone não abre ficheiros de calendário.
+  // Por isso abre-se a página calendario.html no Safari (com o evento no endereço),
+  // e é lá que aparece o ecrã "Adicionar ao calendário".
+  // "x-safari-" no início do endereço faz o iPhone abrir o Safari.
+  if (instalada) {
+    var pagina = new URL("calendario.html", location.href).href;
+    // "?n=" muda sempre, para o Safari carregar a página de novo
+    location.href = "x-safari-" + pagina + "?n=" + Date.now() + "#" + encodeURIComponent(texto);
+    return;
+  }
+
   var temServiceWorker = "caches" in window && navigator.serviceWorker && navigator.serviceWorker.controller;
 
   if (temServiceWorker) {
