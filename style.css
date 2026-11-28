@@ -236,7 +236,7 @@ html.moldura .moldura-casa {
 /* Cartão: grelha fixa de 3 colunas (hora | título | quanto falta) */
 .cartao {
   display: grid;
-  grid-template-columns: 62px 1fr auto;
+  grid-template-columns: 76px 1fr auto;  /* coluna da hora larga o suficiente para qualquer hora */
   column-gap: 14px;
   align-items: center;
   height: var(--cartao-altura);
@@ -257,7 +257,7 @@ html.moldura .moldura-casa {
   display: flex;
   align-items: center;
   height: 36px;
-  padding-right: 8px;
+  padding-right: 14px;  /* espaço mínimo igual entre a hora e a linha */
   border-right: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -266,6 +266,7 @@ html.moldura .moldura-casa {
   font-weight: 700;
   letter-spacing: -0.4px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;  /* todos os números com a mesma largura (09:30 = 18:30) */
 }
 
 /* "Dia todo" em duas linhas pequenas */
