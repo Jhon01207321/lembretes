@@ -926,11 +926,11 @@ textarea.campo {
   --lg-desfoque: blur(24px) saturate(160%);
 }
 
-/* Luz de fundo muito suave (só cinzento), atrás de tudo */
+/* Fundo em degradê de pretos: mais claro em cima ao centro,
+   intermédio a meio e quase preto em baixo e nos lados */
 #app {
   background:
-    radial-gradient(90% 45% at 50% -8%, rgba(255, 255, 255, 0.13), transparent 70%),
-    radial-gradient(70% 35% at 100% 105%, rgba(255, 255, 255, 0.06), transparent 70%),
+    radial-gradient(120% 70% at 50% 0%, #2a2a2e 0%, #141416 45%, #070708 80%),
     #000;
 }
 
