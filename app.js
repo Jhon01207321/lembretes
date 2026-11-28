@@ -59,6 +59,9 @@ var CHAVE = "lembretes_dados";
 //   concluidos: ["AAAA-MM-DD", ...]   -> dias em que foi marcado como concluído
 // }
 var dados = carregarDados();
+if (!dados.periodos) {
+  dados.periodos = []; // dados antigos, de antes dos Períodos
+}
 
 function carregarDados() {
   var texto = localStorage.getItem(CHAVE);
@@ -69,7 +72,7 @@ function carregarDados() {
       // Se os dados estiverem estragados, começa vazio
     }
   }
-  return { itens: [], definicoes: {} };
+  return { itens: [], periodos: [], definicoes: {} };
 }
 
 function guardarDados() {
@@ -538,10 +541,12 @@ folhaFundo.addEventListener("click", fecharFolha);
 // Só passa para os dados quando se toca em "Guardar".
 var rascunho = null;
 var idEmEdicao = null; // null = item novo
+var tipoEmEdicao = "item"; // "item" (evento) ou "periodo"
 
 // Botão + : item novo, com a data de hoje
 document.getElementById("botao-novo").addEventListener("click", function () {
   idEmEdicao = null;
+  tipoEmEdicao = "item";
   rascunho = {
     id: "",
     titulo: "",
@@ -563,6 +568,7 @@ function abrirItem(id) {
   for (var i = 0; i < dados.itens.length; i++) {
     if (dados.itens[i].id === id) {
       idEmEdicao = id;
+      tipoEmEdicao = "item";
       rascunho = JSON.parse(JSON.stringify(dados.itens[i])); // cópia
       mostrarDetalhe(); // primeiro só se vê o evento; "Editar" abre o formulário
       abrirFolha();
@@ -742,6 +748,7 @@ function guardarItem(paraCalendario) {
 function apagarItem() {
   var titulo = rascunho ? rascunho.titulo : "";
   document.getElementById("confirmar-texto").textContent = "Queres mesmo apagar \u201c" + titulo + "\u201d?";
+  document.querySelector(".confirmar-titulo").textContent = tipoEmEdicao === "periodo" ? "Apagar período" : "Apagar evento";
   document.getElementById("confirmar").classList.add("aberta");
 }
 
@@ -756,12 +763,21 @@ function apagarDeVez() {
   // Estava no Calendário do iPhone? A app não lhe consegue mexer,
   // por isso guarda o dia do evento para abrir o Calendário nesse dia
   var momentoNoCalendario = null;
-  dados.itens = dados.itens.filter(function (item) {
-    if (item.id === idEmEdicao && item.calendario !== "nao") {
-      momentoNoCalendario = proximaOcorrencia(item, new Date()) || lerData(item.data);
-    }
-    return item.id !== idEmEdicao;
-  });
+  if (tipoEmEdicao === "periodo") {
+    dados.periodos = dados.periodos.filter(function (p) {
+      if (p.id === idEmEdicao && p.calendario !== "nao") {
+        momentoNoCalendario = lerData(p.inicio);
+      }
+      return p.id !== idEmEdicao;
+    });
+  } else {
+    dados.itens = dados.itens.filter(function (item) {
+      if (item.id === idEmEdicao && item.calendario !== "nao") {
+        momentoNoCalendario = proximaOcorrencia(item, new Date()) || lerData(item.data);
+      }
+      return item.id !== idEmEdicao;
+    });
+  }
   guardarDados();
   atualizarEcras();
   fecharFolha();
@@ -814,10 +830,22 @@ function topoEscolha(titulo) {
 }
 
 // --- Data: calendário do mês ---
-var mesVisto = null; // primeiro dia do mês que está à vista
+var mesVisto = null;       // primeiro dia do mês que está à vista
+var dataTemp = "";         // data escolhida enquanto se escolhe ("AAAA-MM-DD")
+var tituloData = "Data";   // título da lista
+var aoEscolherData = null; // o que fazer quando a data está escolhida
+
+// Abre o calendário do mês para escolher uma data (eventos e períodos)
+function escolherData(titulo, valor, funcao) {
+  tituloData = titulo;
+  dataTemp = valor;
+  aoEscolherData = funcao;
+  mesVisto = null;
+  mostrarEscolhaData();
+}
 
 function mostrarEscolhaData() {
-  var escolhida = lerData(rascunho.data);
+  var escolhida = lerData(dataTemp);
   if (!mesVisto) {
     mesVisto = new Date(escolhida.getFullYear(), escolhida.getMonth(), 1);
   }
@@ -825,7 +853,7 @@ function mostrarEscolhaData() {
   var nomesMes = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho",
     "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
-  var html = topoEscolha(rascunho.repetir.tipo === "nao" ? "Data" : "Começa a");
+  var html = topoEscolha(tituloData);
   html += '<div class="mes-topo">' +
     '<button data-acao="mes-anterior">' + ICONES.voltar + "</button>" +
     "<span>" + nomesMes[mesVisto.getMonth()] + " " + mesVisto.getFullYear() + "</span>" +
@@ -974,13 +1002,17 @@ folha.addEventListener("click", function (e) {
   if (acao === "guardar") guardarItem(false);
   if (acao === "calendario") guardarItem(true);
   if (acao === "apagar") apagarItem();
-  if (acao === "editar") mostrarFormulario();
+  if (acao === "editar") {
+    if (tipoEmEdicao === "periodo") mostrarFormularioPeriodo();
+    else mostrarFormulario();
+  }
   if (acao === "importante") {
     rascunho.importante = !rascunho.importante;
     document.getElementById("interruptor-importante").classList.toggle("ligado", rascunho.importante);
   }
   if (acao === "voltar") {
     if (contextoFolha === "aviso-geral") mostrarEscolhaAvisoGeral();
+    else if (contextoFolha === "periodo") mostrarFormularioPeriodo();
     else mostrarFormulario();
   }
 
@@ -995,8 +1027,10 @@ folha.addEventListener("click", function (e) {
   }
 
   if (acao === "data") {
-    mesVisto = null;
-    mostrarEscolhaData();
+    escolherData(rascunho.repetir.tipo === "nao" ? "Data" : "Começa a", rascunho.data, function (valor) {
+      rascunho.data = valor;
+      mostrarFormulario();
+    });
   }
   if (acao === "hora") {
     escolherHora("Hora", rascunho.hora, true, function (valor) {
@@ -1037,8 +1071,7 @@ folha.addEventListener("click", function (e) {
     mostrarEscolhaData();
   }
   if (acao === "escolher-dia") {
-    rascunho.data = botao.getAttribute("data-data");
-    mostrarFormulario();
+    aoEscolherData(botao.getAttribute("data-data"));
   }
 
   // Hora
@@ -1134,9 +1167,10 @@ function mostrarCalendario() {
 
     // Ponto por baixo do número se houver alguma coisa nesse dia
     var ponto = itensDoDia(dia).length > 0 ? '<span class="cal-ponto"></span>' : "";
+    var faixa = faixaDoPeriodo(dia);
 
     html += '<button class="' + classes + '" data-data="' + dataParaTexto(dia) + '">' +
-      "<span>" + dia.getDate() + "</span>" + ponto + "</button>";
+      "<span>" + dia.getDate() + "</span>" + ponto + faixa + "</button>";
   }
   document.getElementById("cal-grelha").innerHTML = html;
 
@@ -1151,16 +1185,28 @@ function mostrarDiaEscolhido() {
     DIAS_SEMANA_LONGOS[calDia.getDay()] + ", " + calDia.getDate() + " de " + NOMES_MES[calDia.getMonth()].toLowerCase();
 
   var itens = itensDoDia(calDia);
+  var periodos = periodosDoDia(calDia);
   var lista = document.getElementById("cal-lista");
-  if (itens.length === 0) {
+  if (itens.length === 0 && periodos.length === 0) {
     lista.innerHTML = '<p class="cal-vazio">Nada neste dia.</p>';
     return;
   }
-  var html = '<div class="grupo">';
-  for (var i = 0; i < itens.length; i++) {
-    html += criarCartao(itens[i], agora);
+  var html = "";
+  // Primeiro os períodos que estão a decorrer nesse dia
+  if (periodos.length > 0) {
+    html += '<div class="grupo">';
+    for (var p = 0; p < periodos.length; p++) {
+      html += criarCartaoPeriodo(periodos[p], agora);
+    }
+    html += "</div>";
   }
-  html += "</div>";
+  if (itens.length > 0) {
+    html += '<div class="grupo">';
+    for (var i = 0; i < itens.length; i++) {
+      html += criarCartao(itens[i], agora);
+    }
+    html += "</div>";
+  }
   lista.innerHTML = html;
   lista.scrollTop = 0;
 }
@@ -1206,12 +1252,20 @@ grelhaCal.addEventListener("touchend", function (e) {
 });
 
 // Tocar num cartão do dia: um toque abre, dois toques concluem (como nos Próximos)
-document.getElementById("cal-lista").addEventListener("click", tocarCartao);
+document.getElementById("cal-lista").addEventListener("click", function (e) {
+  var periodo = e.target.closest(".cartao-periodo");
+  if (periodo) {
+    abrirPeriodo(periodo.getAttribute("data-periodo"));
+    return;
+  }
+  tocarCartao(e);
+});
 
 // Atualiza os ecrãs (depois de guardar, apagar ou importar)
 function atualizarEcras() {
   mostrarProximos();
   mostrarCalendario();
+  mostrarPeriodos();
   mostrarDefinicoes();
 }
 
@@ -1381,7 +1435,8 @@ function dobrarLinha(linha) {
 function descarregarIcs(itens, nome) {
   var linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lembretes//PT", "CALSCALE:GREGORIAN"];
   for (var i = 0; i < itens.length; i++) {
-    linhas = linhas.concat(eventoIcs(itens[i]));
+    // Períodos têm "inicio"; eventos têm "data"
+    linhas = linhas.concat(itens[i].inicio ? periodoIcs(itens[i]) : eventoIcs(itens[i]));
   }
   linhas.push("END:VCALENDAR");
   var texto = linhas.map(dobrarLinha).join("\r\n");
@@ -1437,15 +1492,417 @@ function abrirIcs(texto, nome) {
 }
 
 
+/* ---------- 12b. Períodos (com início e fim, ex.: estágio) ---------- */
+
+// Cada período: { id, titulo, descricao, inicio: "AAAA-MM-DD", fim: "AAAA-MM-DD",
+//                 avisos: [ { modo: "inicio" | "fim", dias: 1, hora: "21:00" } ],
+//                 calendario: "nao" | "sim" | "alterado" }
+
+// "4 jan" (junta o ano se não for o ano atual)
+function textoDataCurta(data) {
+  var texto = data.getDate() + " " + MESES[data.getMonth()];
+  if (data.getFullYear() !== new Date().getFullYear()) {
+    texto += " " + data.getFullYear();
+  }
+  return texto;
+}
+
+// "segunda, 4 jan 2027" (para as linhas do formulário)
+function textoDataLonga(data) {
+  return textoData(data) + " " + data.getFullYear();
+}
+
+// Quantos dias tem o período (contando o primeiro e o último)
+function duracaoPeriodo(p) {
+  return diferencaDias(lerData(p.inicio), lerData(p.fim)) + 1;
+}
+
+// Em que fase está: antes de começar, a decorrer ou terminado
+function estadoPeriodo(p, agora) {
+  var inicio = lerData(p.inicio);
+  var fim = lerData(p.fim);
+  var total = duracaoPeriodo(p);
+
+  var ateComecar = diferencaDias(agora, inicio);
+  if (ateComecar > 0) {
+    return {
+      fase: "antes",
+      texto: ateComecar === 1 ? "Começa amanhã" : "Começa em " + ateComecar + " dias",
+      percentagem: 0
+    };
+  }
+
+  var ateAcabar = diferencaDias(agora, fim);
+  if (ateAcabar >= 0) {
+    var diaAtual = total - ateAcabar; // dia 1, dia 2, ...
+    var texto = "Faltam " + ateAcabar + " dias";
+    if (ateAcabar === 1) texto = "Falta 1 dia";
+    if (ateAcabar === 0) texto = "Último dia";
+    return {
+      fase: "decorrer",
+      texto: texto,
+      diaAtual: diaAtual,
+      percentagem: Math.round(diaAtual / total * 100)
+    };
+  }
+
+  return { fase: "fim", texto: "Terminou", percentagem: 100 };
+}
+
+// Texto de um aviso de período
+function textoAvisoPeriodo(aviso) {
+  var antes = aviso.modo === "inicio" ? " antes de começar" : " antes de acabar";
+  if (aviso.dias === 0) {
+    return (aviso.modo === "inicio" ? "No 1.º dia" : "No último dia") + " às " + aviso.hora;
+  }
+  if (aviso.dias === 1) return "1 dia" + antes + " às " + aviso.hora;
+  if (aviso.dias === 7) return "1 semana" + antes + " às " + aviso.hora;
+  return aviso.dias + " dias" + antes + " às " + aviso.hora;
+}
+
+// Cartão de um período: título, datas, estado e barra de progresso
+function criarCartaoPeriodo(p, agora) {
+  var estado = estadoPeriodo(p, agora);
+  var ponto = p.calendario !== "sim" ? '<span class="ponto-calendario"></span>' : "";
+  var datas = textoDataCurta(lerData(p.inicio)) + " – " + textoDataCurta(lerData(p.fim));
+
+  return '<div class="cartao-periodo fase-' + estado.fase + '" data-periodo="' + p.id + '">' +
+    '<div class="periodo-titulo">' + ponto + seguro(p.titulo) + "</div>" +
+    '<div class="periodo-linha">' +
+      '<span class="periodo-datas">' + datas + "</span>" +
+      '<span class="periodo-estado">' + estado.texto + "</span>" +
+    "</div>" +
+    '<div class="periodo-barra"><span style="width:' + estado.percentagem + '%"></span></div>' +
+  "</div>";
+}
+
+// Ecrã Períodos: a decorrer, a seguir e terminados
+function mostrarPeriodos() {
+  var agora = new Date();
+  var lista = document.getElementById("lista-periodos");
+
+  if (dados.periodos.length === 0) {
+    lista.innerHTML = '<p class="vazio">Ainda não tens períodos.<br>Toca em + para criar.</p>';
+    return;
+  }
+
+  var grupos = [
+    { nome: "A decorrer", fase: "decorrer", itens: [] },
+    { nome: "A seguir", fase: "antes", itens: [] },
+    { nome: "Terminados", fase: "fim", itens: [] }
+  ];
+  for (var i = 0; i < dados.periodos.length; i++) {
+    var fase = estadoPeriodo(dados.periodos[i], agora).fase;
+    for (var g = 0; g < grupos.length; g++) {
+      if (grupos[g].fase === fase) grupos[g].itens.push(dados.periodos[i]);
+    }
+  }
+
+  // Ordem: a decorrer pelo que acaba primeiro, a seguir pelo que começa primeiro,
+  // terminados do mais recente para o mais antigo
+  grupos[0].itens.sort(function (a, b) { return lerData(a.fim) - lerData(b.fim); });
+  grupos[1].itens.sort(function (a, b) { return lerData(a.inicio) - lerData(b.inicio); });
+  grupos[2].itens.sort(function (a, b) { return lerData(b.fim) - lerData(a.fim); });
+
+  var html = "";
+  for (var k = 0; k < grupos.length; k++) {
+    if (grupos[k].itens.length === 0) continue;
+    html += '<div class="grupo-titulo">' + grupos[k].nome + "</div>";
+    html += '<div class="grupo">';
+    for (var j = 0; j < grupos[k].itens.length; j++) {
+      html += criarCartaoPeriodo(grupos[k].itens[j], agora);
+    }
+    html += "</div>";
+  }
+  lista.innerHTML = html;
+}
+
+// Períodos que estão a decorrer num dia
+function periodosDoDia(dia) {
+  return dados.periodos.filter(function (p) {
+    return dia >= lerData(p.inicio) && dia <= lerData(p.fim);
+  });
+}
+
+// Faixa por baixo dos dias que estão dentro de um período (separador Calendário)
+function faixaDoPeriodo(dia) {
+  var periodos = periodosDoDia(dia);
+  if (periodos.length === 0) {
+    return "";
+  }
+  var classes = "cal-faixa";
+  var texto = dataParaTexto(dia);
+  for (var i = 0; i < periodos.length; i++) {
+    if (periodos[i].inicio === texto) classes += " inicio";
+    if (periodos[i].fim === texto) classes += " fim";
+  }
+  return '<span class="' + classes + '"></span>';
+}
+
+// Tocar num período (no ecrã Períodos) abre-o
+document.getElementById("lista-periodos").addEventListener("click", function (e) {
+  var cartao = e.target.closest(".cartao-periodo");
+  if (cartao) {
+    abrirPeriodo(cartao.getAttribute("data-periodo"));
+  }
+});
+
+// Novo período: começa hoje e acaba daqui a uma semana
+document.getElementById("botao-novo-periodo").addEventListener("click", function () {
+  var hoje = new Date();
+  idEmEdicao = null;
+  tipoEmEdicao = "periodo";
+  rascunho = {
+    id: "",
+    titulo: "",
+    descricao: "",
+    inicio: dataParaTexto(hoje),
+    fim: dataParaTexto(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 7)),
+    avisos: [],
+    calendario: "nao"
+  };
+  mostrarFormularioPeriodo();
+  abrirFolha();
+});
+
+function abrirPeriodo(id) {
+  for (var i = 0; i < dados.periodos.length; i++) {
+    if (dados.periodos[i].id === id) {
+      idEmEdicao = id;
+      tipoEmEdicao = "periodo";
+      rascunho = JSON.parse(JSON.stringify(dados.periodos[i])); // cópia
+      mostrarDetalhePeriodo();
+      abrirFolha();
+      return;
+    }
+  }
+}
+
+// Ver o período: título, datas, estado e descrição, com Editar e Apagar
+function mostrarDetalhePeriodo() {
+  contextoFolha = "detalhe-periodo";
+  var p = rascunho;
+  var estado = estadoPeriodo(p, new Date());
+  var total = duracaoPeriodo(p);
+
+  var quando = textoDataCurta(lerData(p.inicio)) + " – " + textoDataCurta(lerData(p.fim)) +
+    " · " + total + (total === 1 ? " dia" : " dias");
+  var situacao = estado.texto;
+  if (estado.fase === "decorrer") {
+    situacao += " · dia " + estado.diaAtual + " de " + total;
+  }
+
+  var html = '<div class="detalhe-titulo">' + seguro(p.titulo) + "</div>";
+  html += '<div class="detalhe-quando">' + quando + "</div>";
+  html += '<div class="detalhe-estado">' + situacao + "</div>";
+  html += '<div class="periodo-barra grande"><span style="width:' + estado.percentagem + '%"></span></div>';
+  if (p.descricao) {
+    html += '<div class="detalhe-descricao">' + seguro(p.descricao) + "</div>";
+  } else {
+    html += '<div class="detalhe-descricao vazia">Sem descrição</div>';
+  }
+
+  var rodape = '<div class="botoes-detalhe">' +
+    '<button class="botao-principal" data-acao="editar">Editar</button>' +
+    '<button class="botao-calendario" data-acao="apagar">Apagar</button>' +
+  "</div>";
+
+  porNaFolha(html, rodape);
+  folha.classList.add("folha-curta");
+}
+
+// Formulário do período
+function mostrarFormularioPeriodo() {
+  contextoFolha = "periodo";
+  var p = rascunho;
+  var html = "";
+  html += '<div class="folha-titulo">' + (idEmEdicao ? "Editar período" : "Novo período") + "</div>";
+  html += '<input class="campo" id="campo-titulo" type="text" placeholder="Título" maxlength="80">';
+  html += '<textarea class="campo" id="campo-descricao" placeholder="Descrição (opcional)" maxlength="300"></textarea>';
+
+  html += '<div class="seccao-titulo">Quando</div>';
+  html += '<div class="linhas">';
+  html += linha("Início", textoDataLonga(lerData(p.inicio)), "p-inicio");
+  html += linha("Fim", textoDataLonga(lerData(p.fim)), "p-fim");
+  html += "</div>";
+
+  html += '<div class="seccao-titulo">Avisos</div>';
+  html += '<div class="linhas">';
+  for (var i = 0; i < p.avisos.length; i++) {
+    html += '<button class="linha" data-acao="p-tirar-aviso" data-i="' + i + '">' +
+      '<span class="linha-nome">' + textoAvisoPeriodo(p.avisos[i]) + "</span>" + ICONES.tirar + "</button>";
+  }
+  html += '<button class="linha acao" data-acao="p-novo-aviso">Adicionar aviso</button>';
+  html += "</div>";
+
+  var textoCal = "Guardar e adicionar ao Calendário";
+  if (p.calendario === "sim") textoCal = "Adicionar outra vez ao Calendário";
+  if (p.calendario === "alterado") textoCal = "Atualizar no Calendário";
+  var rodape = '<button class="botao-principal" data-acao="p-guardar">Guardar</button>';
+  rodape += '<button class="botao-calendario" data-acao="p-calendario">' + textoCal + "</button>";
+
+  porNaFolha(html, rodape);
+  document.getElementById("campo-titulo").value = p.titulo;
+  document.getElementById("campo-descricao").value = p.descricao;
+}
+
+// Escolher um aviso para o período
+function mostrarEscolhaAvisoPeriodo() {
+  contextoFolha = "periodo";
+  var html = topoEscolha("Novo aviso");
+  var dias = [0, 1, 2, 7];
+
+  html += '<div class="seccao-titulo">Antes de começar</div><div class="grelha dois">';
+  var nomesInicio = ["No 1.º dia", "1 dia antes", "2 dias antes", "1 semana antes"];
+  for (var i = 0; i < dias.length; i++) {
+    html += '<button class="opcao" data-acao="p-aviso" data-modo="inicio" data-dias="' + dias[i] + '">' + nomesInicio[i] + "</button>";
+  }
+  html += "</div>";
+
+  html += '<div class="seccao-titulo">Antes de acabar</div><div class="grelha dois">';
+  var nomesFim = ["No último dia", "1 dia antes", "2 dias antes", "1 semana antes"];
+  for (var j = 0; j < dias.length; j++) {
+    html += '<button class="opcao" data-acao="p-aviso" data-modo="fim" data-dias="' + dias[j] + '">' + nomesFim[j] + "</button>";
+  }
+  html += "</div>";
+
+  porNaFolha(html);
+}
+
+// O que conta para o Calendário (se mudar, o período no Calendário fica desatualizado)
+function partesDoPeriodo(p) {
+  return JSON.stringify([p.titulo, p.descricao, p.inicio, p.fim, p.avisos]);
+}
+
+function guardarPeriodo(paraCalendario) {
+  rascunho.titulo = rascunho.titulo.trim();
+  rascunho.descricao = rascunho.descricao.trim();
+
+  if (rascunho.titulo === "") {
+    var campo = document.getElementById("campo-titulo");
+    campo.classList.remove("erro");
+    void campo.offsetWidth;
+    campo.classList.add("erro");
+    return;
+  }
+
+  if (idEmEdicao) {
+    for (var i = 0; i < dados.periodos.length; i++) {
+      if (dados.periodos[i].id === idEmEdicao) {
+        if (dados.periodos[i].calendario === "sim" && partesDoPeriodo(dados.periodos[i]) !== partesDoPeriodo(rascunho)) {
+          rascunho.calendario = "alterado";
+        }
+        dados.periodos[i] = rascunho;
+      }
+    }
+  } else {
+    rascunho.id = "p" + Date.now().toString(36);
+    dados.periodos.push(rascunho);
+  }
+
+  if (paraCalendario) {
+    descarregarIcs([rascunho], rascunho.titulo);
+    rascunho.calendario = "sim";
+  }
+
+  guardarDados();
+  atualizarEcras();
+  fecharFolha();
+}
+
+// Toques dentro da folha que são dos períodos
+folha.addEventListener("click", function (e) {
+  var botao = e.target.closest("[data-acao]");
+  if (!botao) return;
+  var acao = botao.getAttribute("data-acao");
+
+  if (acao === "p-guardar") guardarPeriodo(false);
+  if (acao === "p-calendario") guardarPeriodo(true);
+
+  if (acao === "p-inicio") {
+    escolherData("Início", rascunho.inicio, function (valor) {
+      rascunho.inicio = valor;
+      // O fim não pode ser antes do início
+      if (lerData(rascunho.fim) < lerData(valor)) rascunho.fim = valor;
+      mostrarFormularioPeriodo();
+    });
+  }
+  if (acao === "p-fim") {
+    escolherData("Fim", rascunho.fim, function (valor) {
+      rascunho.fim = valor;
+      if (lerData(valor) < lerData(rascunho.inicio)) rascunho.inicio = valor;
+      mostrarFormularioPeriodo();
+    });
+  }
+
+  if (acao === "p-novo-aviso") mostrarEscolhaAvisoPeriodo();
+  if (acao === "p-tirar-aviso") {
+    rascunho.avisos.splice(Number(botao.getAttribute("data-i")), 1);
+    mostrarFormularioPeriodo();
+  }
+  if (acao === "p-aviso") {
+    var modo = botao.getAttribute("data-modo");
+    var nDias = Number(botao.getAttribute("data-dias"));
+    escolherHora("Hora do aviso", "09:00", false, function (valor) {
+      var novo = { modo: modo, dias: nDias, hora: valor };
+      var repetido = rascunho.avisos.some(function (a) { return textoAvisoPeriodo(a) === textoAvisoPeriodo(novo); });
+      if (!repetido) rascunho.avisos.push(novo);
+      mostrarFormularioPeriodo();
+    });
+  }
+});
+
+// Linhas do .ics de um período: evento de dia inteiro do início ao fim, com os avisos
+function periodoIcs(p) {
+  var inicio = lerData(p.inicio);
+  var fim = lerData(p.fim);
+  var depoisDoFim = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate() + 1);
+  var agora = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  var diasAteFim = diferencaDias(inicio, fim);
+
+  var linhas = [
+    "BEGIN:VEVENT",
+    "UID:periodo-" + p.id + "@lembretes",
+    "DTSTAMP:" + agora,
+    "SUMMARY:" + textoIcs(p.titulo),
+    "DTSTART;VALUE=DATE:" + dataIcs(inicio, false),
+    "DTEND;VALUE=DATE:" + dataIcs(depoisDoFim, false)
+  ];
+  if (p.descricao) {
+    linhas.push("DESCRIPTION:" + textoIcs(p.descricao));
+  }
+
+  for (var i = 0; i < p.avisos.length; i++) {
+    var aviso = p.avisos[i];
+    var h = aviso.hora.split(":");
+    var minutosNoDia = Number(h[0]) * 60 + Number(h[1]);
+    // Contado a partir da meia-noite do primeiro dia
+    var diaDoAviso = aviso.modo === "inicio" ? -aviso.dias : diasAteFim - aviso.dias;
+    linhas.push("BEGIN:VALARM");
+    linhas.push("ACTION:DISPLAY");
+    linhas.push("DESCRIPTION:" + textoIcs(p.titulo));
+    linhas.push("TRIGGER:" + duracaoIcs(diaDoAviso * 1440 + minutosNoDia));
+    linhas.push("END:VALARM");
+  }
+
+  linhas.push("END:VEVENT");
+  return linhas;
+}
+
+
 /* ---------- 13. Ecrã Definições ---------- */
 
 var ICONE_SETA = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
 
 // Itens que ainda não estão no Calendário (novos ou alterados)
 function itensPorAdicionar() {
-  return dados.itens.filter(function (item) {
+  var eventos = dados.itens.filter(function (item) {
     return item.calendario !== "sim";
   });
+  var periodos = dados.periodos.filter(function (p) {
+    return p.calendario !== "sim";
+  });
+  return eventos.concat(periodos);
 }
 
 function mostrarDefinicoes() {
@@ -1636,6 +2093,9 @@ function importarCopia() {
   dados = copiaLida;
   if (!dados.definicoes) {
     dados.definicoes = {};
+  }
+  if (!dados.periodos) {
+    dados.periodos = [];
   }
   // Garantir que cada item tem tudo o que a app precisa
   for (var i = 0; i < dados.itens.length; i++) {

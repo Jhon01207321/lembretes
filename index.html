@@ -24,7 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- O "?v=" muda em cada atualização para o iPhone não usar ficheiros antigos -->
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 
@@ -73,7 +73,20 @@
       <div class="conteudo desliza cal-lista" id="cal-lista"></div>
     </section>
 
-    <!-- ===== ECRÃ 3: DEFINIÇÕES ===== -->
+    <!-- ===== ECRÃ 3: PERÍODOS (com início e fim) ===== -->
+    <section class="ecra" id="ecra-periodos">
+      <header class="topo">
+        <h1>Períodos</h1>
+        <button class="botao-icone" id="botao-novo-periodo" aria-label="Novo período">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+      <div class="conteudo desliza" id="lista-periodos">
+        <!-- Preenchido pelo app.js -->
+      </div>
+    </section>
+
+    <!-- ===== ECRÃ 4: DEFINIÇÕES ===== -->
     <section class="ecra" id="ecra-definicoes">
       <header class="topo">
         <h1>Definições</h1>
@@ -95,6 +108,9 @@
       </button>
       <button class="barra-botao" data-ecra="ecra-calendario" aria-label="Calendário">
         <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+      </button>
+      <button class="barra-botao" data-ecra="ecra-periodos" aria-label="Períodos">
+        <svg viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11M7.5 3v2.5c0 2.5 4.5 4.5 4.5 6.5s-4.5 4-4.5 6.5V21M16.5 3v2.5c0 2.5-4.5 4.5-4.5 6.5s4.5 4 4.5 6.5V21"/></svg>
       </button>
       <button class="barra-botao" data-ecra="ecra-definicoes" aria-label="Definições">
         <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
@@ -129,6 +145,6 @@
 
   </div>
 
-  <script src="app.js?v=36"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>
