@@ -1363,3 +1363,43 @@ textarea.campo {
 #confirmar-apagar {
   color: #ff453a;
 }
+
+/* ---------- Interruptor (como os do iPhone, a preto e branco) ---------- */
+.interruptor {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: background 0.25s var(--suave);
+}
+
+/* A bolinha */
+.interruptor span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #dcdcdf 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 #fff;
+  transition: transform 0.32s var(--mola), background 0.25s;
+}
+
+/* Ligado: fundo branco e a bolinha escura vai para a direita */
+.interruptor.ligado {
+  background: linear-gradient(180deg, #ffffff 0%, #d9d9dc 100%);
+}
+
+.interruptor.ligado span {
+  transform: translateX(20px);
+  background: linear-gradient(180deg, #2c2c2f 0%, #121214 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* Linha do "Importante" logo a seguir à descrição */
+.folha-conteudo #campo-descricao + .linhas {
+  margin-top: 0;
+}

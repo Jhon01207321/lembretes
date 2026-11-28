@@ -55,6 +55,7 @@ var CHAVE = "lembretes_dados";
 //   avisos: [ { modo: "antes", minutos: 180 }            -> 3 h antes da hora
 //             { modo: "dia", dias: 1, hora: "21:00" } ], -> 1 dia antes às 21:00
 //   calendario: "nao" | "sim" | "alterado",
+//   importante: true/false            -> aparece sempre nos Próximos (os outros só a 30 dias ou menos)
 //   concluidos: ["AAAA-MM-DD", ...]   -> dias em que foi marcado como concluído
 // }
 var dados = carregarDados();
@@ -238,21 +239,32 @@ function seguro(texto) {
   return div.innerHTML;
 }
 
+// Eventos que não são importantes só aparecem nos Próximos a partir de quantos dias antes
+var DIAS_A_MOSTRAR = 30;
+
 function mostrarProximos() {
   var agora = new Date();
   var lista = document.getElementById("lista-proximos");
 
-  // 1) Calcular a próxima vez de cada item
+  // 1) Calcular a próxima vez de cada item.
+  //    Os importantes aparecem sempre; os outros só quando faltam 30 dias ou menos.
   var proximos = [];
   for (var i = 0; i < dados.itens.length; i++) {
     var momento = proximaOcorrencia(dados.itens[i], agora);
-    if (momento) {
+    if (!momento) {
+      continue;
+    }
+    if (dados.itens[i].importante || diferencaDias(agora, momento) <= DIAS_A_MOSTRAR) {
       proximos.push({ item: dados.itens[i], momento: momento });
     }
   }
 
   if (proximos.length === 0) {
-    lista.innerHTML = '<p class="vazio">Ainda não tens nada.<br>Toca em + para criar.</p>';
+    if (dados.itens.length === 0) {
+      lista.innerHTML = '<p class="vazio">Ainda não tens nada.<br>Toca em + para criar.</p>';
+    } else {
+      lista.innerHTML = '<p class="vazio">Nada nos próximos ' + DIAS_A_MOSTRAR + ' dias.</p>';
+    }
     return;
   }
 
@@ -539,7 +551,8 @@ document.getElementById("botao-novo").addEventListener("click", function () {
     repetir: { tipo: "nao", dias: [] },
     avisos: [],
     calendario: "nao",
-    concluidos: []
+    concluidos: [],
+    importante: false
   };
   mostrarFormulario();
   abrirFolha();
@@ -595,6 +608,13 @@ function mostrarFormulario() {
   html += '<div class="folha-titulo">' + (idEmEdicao ? "Editar" : "Novo") + "</div>";
   html += '<input class="campo" id="campo-titulo" type="text" placeholder="Título" maxlength="80">';
   html += '<textarea class="campo" id="campo-descricao" placeholder="Descrição (opcional)" maxlength="300"></textarea>';
+
+  // Importante: aparece sempre nos Próximos, mesmo que falte muito tempo
+  html += '<div class="linhas">';
+  html += '<button class="linha" data-acao="importante">' +
+    '<span class="linha-nome">Importante</span>' +
+    '<span class="interruptor' + (rascunho.importante ? " ligado" : "") + '" id="interruptor-importante"><span></span></span></button>';
+  html += "</div>";
 
   // Data, hora e repetição
   html += '<div class="seccao-titulo">Quando</div>';
@@ -955,6 +975,10 @@ folha.addEventListener("click", function (e) {
   if (acao === "calendario") guardarItem(true);
   if (acao === "apagar") apagarItem();
   if (acao === "editar") mostrarFormulario();
+  if (acao === "importante") {
+    rascunho.importante = !rascunho.importante;
+    document.getElementById("interruptor-importante").classList.toggle("ligado", rascunho.importante);
+  }
   if (acao === "voltar") {
     if (contextoFolha === "aviso-geral") mostrarEscolhaAvisoGeral();
     else mostrarFormulario();
