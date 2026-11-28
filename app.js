@@ -1480,6 +1480,26 @@ function mostrarDefinicoes() {
   document.getElementById("lista-definicoes").innerHTML = html;
 }
 
+// Exportar a cópia: no iPhone abre o menu Partilhar (com "Guardar em Ficheiros"),
+// porque na app instalada o iPhone ignora os ficheiros descarregados.
+// Onde não houver menu Partilhar (por exemplo, no PC), descarrega o ficheiro.
+function exportarCopia(texto, nome) {
+  var ficheiro = null;
+  try {
+    ficheiro = new File([texto], nome, { type: "application/json" });
+  } catch (erro) {
+    ficheiro = null;
+  }
+
+  if (ficheiro && navigator.canShare && navigator.canShare({ files: [ficheiro] })) {
+    navigator.share({ files: [ficheiro], title: "Cópia dos Lembretes" }).catch(function () {
+      // Fechar o menu sem escolher nada não é um erro: não se faz nada
+    });
+    return;
+  }
+  descarregarTexto(texto, nome, "application/json");
+}
+
 // Descarregar um ficheiro de texto (igual ao .ics)
 function descarregarTexto(texto, nomeFicheiro, tipo) {
   var ligacao = document.createElement("a");
@@ -1515,7 +1535,7 @@ document.getElementById("lista-definicoes").addEventListener("click", function (
   // Cópia: o ficheiro leva a data de hoje no nome
   if (acao === "exportar") {
     var nome = "lembretes-copia-" + dataParaTexto(new Date()) + ".json";
-    descarregarTexto(JSON.stringify(dados, null, 2), nome, "application/json");
+    exportarCopia(JSON.stringify(dados, null, 2), nome);
   }
 
   if (acao === "importar") {
