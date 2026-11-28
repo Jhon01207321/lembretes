@@ -551,11 +551,42 @@ function abrirItem(id) {
     if (dados.itens[i].id === id) {
       idEmEdicao = id;
       rascunho = JSON.parse(JSON.stringify(dados.itens[i])); // cópia
-      mostrarFormulario();
+      mostrarDetalhe(); // primeiro só se vê o evento; "Editar" abre o formulário
       abrirFolha();
       return;
     }
   }
+}
+
+// Ver o evento: título, quando e descrição, com os botões Editar e Apagar
+function mostrarDetalhe() {
+  contextoFolha = "detalhe";
+  var item = rascunho;
+
+  // Quando: a próxima vez que acontece (ou a data, se já passou)
+  var momento = proximaOcorrencia(item, new Date()) || lerData(item.data);
+  var quando = DIAS_SEMANA_LONGOS[momento.getDay()] + ", " + momento.getDate() + " de " +
+    NOMES_MES[momento.getMonth()].toLowerCase();
+  quando += " · " + (item.hora ? item.hora : "todo o dia");
+  if (item.repetir.tipo !== "nao") {
+    quando += " · " + TEXTO_REPETIR[item.repetir.tipo].toLowerCase();
+  }
+
+  var html = '<div class="detalhe-titulo">' + seguro(item.titulo) + "</div>";
+  html += '<div class="detalhe-quando">' + quando + "</div>";
+  if (item.descricao) {
+    html += '<div class="detalhe-descricao">' + seguro(item.descricao) + "</div>";
+  } else {
+    html += '<div class="detalhe-descricao vazia">Sem descrição</div>';
+  }
+
+  var rodape = '<div class="botoes-detalhe">' +
+    '<button class="botao-principal" data-acao="editar">Editar</button>' +
+    '<button class="botao-calendario" data-acao="apagar">Apagar</button>' +
+  "</div>";
+
+  porNaFolha(html, rodape);
+  folha.classList.add("folha-curta");
 }
 
 function mostrarFormulario() {
@@ -610,9 +641,6 @@ function mostrarFormulario() {
 
   var rodape = '<button class="botao-principal" data-acao="guardar">Guardar</button>';
   rodape += '<button class="botao-calendario" data-acao="calendario">' + textoCal + "</button>";
-  if (idEmEdicao) {
-    rodape += '<button class="botao-apagar" data-acao="apagar">Apagar</button>';
-  }
 
   porNaFolha(html, rodape);
 
@@ -690,26 +718,57 @@ function guardarItem(paraCalendario) {
   fecharFolha();
 }
 
-// Apagar: tocar duas vezes (a primeira pede confirmação)
-var temporizadorApagar = null;
+// Apagar: abre uma confirmação no centro do ecrã ("Apagar" ou "Cancelar")
+function apagarItem() {
+  var titulo = rascunho ? rascunho.titulo : "";
+  document.getElementById("confirmar-texto").textContent = "Queres mesmo apagar \u201c" + titulo + "\u201d?";
+  document.getElementById("confirmar").classList.add("aberta");
+}
 
-function apagarItem(botao) {
-  if (!botao.classList.contains("confirmar")) {
-    botao.classList.add("confirmar");
-    botao.textContent = "Toca outra vez para apagar";
-    temporizadorApagar = setTimeout(function () {
-      botao.classList.remove("confirmar");
-      botao.textContent = "Apagar";
-    }, 3000);
-    return;
-  }
-  clearTimeout(temporizadorApagar);
+function fecharConfirmacao() {
+  document.getElementById("confirmar").classList.remove("aberta");
+}
+
+// Apagar de vez (depois de confirmar)
+function apagarDeVez() {
+  fecharConfirmacao();
+
+  // Estava no Calendário do iPhone? A app não lhe consegue mexer: avisa para apagar lá
+  var estavaNoCalendario = false;
   dados.itens = dados.itens.filter(function (item) {
+    if (item.id === idEmEdicao && item.calendario !== "nao") {
+      estavaNoCalendario = true;
+    }
     return item.id !== idEmEdicao;
   });
   guardarDados();
   atualizarEcras();
   fecharFolha();
+  if (estavaNoCalendario) {
+    mostrarAviso("Apaga-o também no Calendário do iPhone");
+  }
+}
+
+document.getElementById("confirmar-apagar").addEventListener("click", apagarDeVez);
+document.getElementById("confirmar-cancelar").addEventListener("click", fecharConfirmacao);
+// Tocar fora da caixa também cancela
+document.getElementById("confirmar").addEventListener("click", function (e) {
+  if (e.target === this) {
+    fecharConfirmacao();
+  }
+});
+
+// Aviso pequeno no topo, que desaparece sozinho
+var temporizadorAviso = null;
+
+function mostrarAviso(texto) {
+  var aviso = document.getElementById("aviso-topo");
+  aviso.textContent = texto;
+  aviso.classList.add("visivel");
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(function () {
+    aviso.classList.remove("visivel");
+  }, 3500);
 }
 
 
@@ -883,7 +942,8 @@ folha.addEventListener("click", function (e) {
   if (acao === "confirmar-importar") importarCopia();
   if (acao === "guardar") guardarItem(false);
   if (acao === "calendario") guardarItem(true);
-  if (acao === "apagar") apagarItem(botao);
+  if (acao === "apagar") apagarItem();
+  if (acao === "editar") mostrarFormulario();
   if (acao === "voltar") {
     if (contextoFolha === "aviso-geral") mostrarEscolhaAvisoGeral();
     else mostrarFormulario();

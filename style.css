@@ -883,6 +883,7 @@ textarea.campo {
 /* Folha mais baixa (para confirmações) */
 .folha.folha-curta {
   height: auto;
+  max-height: 80%;
 }
 
 .texto-folha {
@@ -1237,4 +1238,163 @@ textarea.campo {
   transform: translateX(20px);
   background: linear-gradient(180deg, #2c2c2f 0%, #121214 100%);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* ---------- Ver o evento (antes de editar) ---------- */
+.detalhe-titulo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.detalhe-quando {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--texto-2);
+}
+
+.detalhe-descricao {
+  margin-top: 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;   /* respeita as mudanças de linha */
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.detalhe-descricao.vazia {
+  color: var(--texto-3);
+}
+
+/* Dois botões lado a lado, do mesmo tamanho */
+.botoes-detalhe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 18px;
+}
+
+.botoes-detalhe .botao-calendario {
+  height: 52px;
+  margin-top: 0;
+  border-radius: 26px;
+}
+
+.botoes-detalhe .botao-calendario.confirmar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.14));
+}
+
+/* ---------- Aviso no topo ---------- */
+.aviso-topo {
+  position: absolute;
+  top: calc(var(--seguro-topo) + 6px);
+  left: 50%;
+  max-width: calc(100% - 40px);
+  padding: 12px 18px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.35s var(--mola);
+  z-index: 40;
+}
+
+.aviso-topo.visivel {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Botão Apagar com o texto a vermelho (o vermelho do iPhone) */
+.botoes-detalhe [data-acao="apagar"] {
+  color: #ff453a;
+}
+
+/* ---------- Confirmação no centro do ecrã ---------- */
+.confirmar {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0s 0.2s;
+  z-index: 50;
+}
+
+.confirmar.aberta {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s;
+}
+
+/* A caixa aparece a crescer um bocadinho */
+.confirmar-caixa {
+  position: relative;
+  width: 290px;
+  padding: 22px 18px 16px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(44, 44, 48, 0.9) 0%, rgba(24, 24, 26, 0.94) 100%);
+  text-align: center;
+  transform: scale(0.9);
+  transition: transform 0.35s var(--mola);
+}
+
+.confirmar.aberta .confirmar-caixa {
+  transform: scale(1);
+}
+
+.confirmar-titulo {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.confirmar-texto {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;   /* no máximo 3 linhas, depois corta com "…" */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Dois botões do mesmo tamanho */
+.confirmar-botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.confirmar-botoes button {
+  height: 48px;
+  border-radius: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: transform 0.18s var(--suave), background 0.15s;
+}
+
+.confirmar-botoes button:active {
+  transform: scale(0.96);
+}
+
+#confirmar-apagar {
+  color: #ff453a;
 }
