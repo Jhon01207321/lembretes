@@ -733,20 +733,31 @@ function fecharConfirmacao() {
 function apagarDeVez() {
   fecharConfirmacao();
 
-  // Estava no Calendário do iPhone? A app não lhe consegue mexer: avisa para apagar lá
-  var estavaNoCalendario = false;
+  // Estava no Calendário do iPhone? A app não lhe consegue mexer,
+  // por isso guarda o dia do evento para abrir o Calendário nesse dia
+  var momentoNoCalendario = null;
   dados.itens = dados.itens.filter(function (item) {
     if (item.id === idEmEdicao && item.calendario !== "nao") {
-      estavaNoCalendario = true;
+      momentoNoCalendario = proximaOcorrencia(item, new Date()) || lerData(item.data);
     }
     return item.id !== idEmEdicao;
   });
   guardarDados();
   atualizarEcras();
   fecharFolha();
-  if (estavaNoCalendario) {
-    mostrarAviso("Apaga-o também no Calendário do iPhone");
+  if (momentoNoCalendario) {
+    mostrarAviso("No Calendário, toca no evento e apaga-o");
+    abrirCalendarioNoDia(momentoNoCalendario);
   }
+}
+
+// Abre a app Calendário do iPhone no dia e hora indicados.
+// "calshow:" recebe os segundos que passaram desde 1 de janeiro de 2001 (é assim que o iPhone conta).
+function abrirCalendarioNoDia(momento) {
+  var segundos = Math.floor((momento.getTime() - Date.UTC(2001, 0, 1)) / 1000);
+  setTimeout(function () {
+    location.href = "calshow:" + segundos;
+  }, 400); // deixa fechar a folha antes de mudar de app
 }
 
 document.getElementById("confirmar-apagar").addEventListener("click", apagarDeVez);
