@@ -3,13 +3,13 @@
    Em cada atualização sobe a VERSAO (e o "?v=" no index.html).
    ========================================= */
 
-var VERSAO = "lembretes-v24";
+var VERSAO = "lembretes-v25";
 
 var FICHEIROS = [
   "./",
   "index.html",
-  "style.css?v=24",
-  "app.js?v=24",
+  "style.css?v=25",
+  "app.js?v=25",
   "manifest.json",
   "icon-180.png",
   "icon-192.png",
@@ -31,7 +31,8 @@ self.addEventListener("activate", function (evento) {
   evento.waitUntil(
     caches.keys().then(function (nomes) {
       return Promise.all(nomes.map(function (nome) {
-        if (nome !== VERSAO) {
+        // Não apagar a memória do ficheiro do Calendário
+        if (nome !== VERSAO && nome !== "lembretes-ics") {
           return caches.delete(nome);
         }
       }));
@@ -46,6 +47,21 @@ self.addEventListener("fetch", function (evento) {
   if (evento.request.method !== "GET") {
     return;
   }
+
+  // calendario.ics: entregar o ficheiro que a app acabou de preparar
+  // (com o tipo "text/calendar", o iPhone mostra "Adicionar ao Calendário")
+  var endereco = new URL(evento.request.url);
+  if (endereco.pathname.endsWith("/calendario.ics")) {
+    evento.respondWith(
+      caches.open("lembretes-ics").then(function (cache) {
+        return cache.match("calendario.ics");
+      }).then(function (resposta) {
+        return resposta || new Response("Ficheiro não encontrado.", { status: 404 });
+      })
+    );
+    return;
+  }
+
   evento.respondWith(
     fetch(evento.request).then(function (resposta) {
       var copia = resposta.clone();

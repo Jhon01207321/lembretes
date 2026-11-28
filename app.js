@@ -1291,10 +1291,32 @@ function descarregarIcs(itens, nome) {
   linhas.push("END:VCALENDAR");
   var texto = linhas.map(dobrarLinha).join("\r\n");
 
-  // Nome do ficheiro sem caracteres estranhos
-  var nomeFicheiro = (nome || "lembretes").replace(/[\\\/:*?"<>|]/g, "").trim() || "lembretes";
+  abrirIcs(texto, nome);
+}
 
-  // Ligação invisível para o ficheiro, "clicada" pelo código (igual à Carteira)
+// Abre o ficheiro .ics para o iPhone mostrar "Adicionar ao Calendário".
+// Na app instalada no ecrã principal, uma ligação de "descarregar" não faz nada.
+// Por isso o ficheiro é guardado na memória da app e aberto como uma página do site
+// (calendario.ics): é o service worker (sw.js) que o entrega ao iPhone,
+// como se viesse da internet, e assim o iPhone abre o ecrã do Calendário.
+function abrirIcs(texto, nome) {
+  var temServiceWorker = "caches" in window && navigator.serviceWorker && navigator.serviceWorker.controller;
+
+  if (temServiceWorker) {
+    var resposta = new Response(texto, {
+      headers: { "Content-Type": "text/calendar; charset=utf-8" }
+    });
+    caches.open("lembretes-ics").then(function (cache) {
+      return cache.put("calendario.ics", resposta);
+    }).then(function () {
+      // O número no fim evita que o iPhone use um ficheiro antigo
+      window.location.href = "calendario.ics?n=" + Date.now();
+    });
+    return;
+  }
+
+  // Sem service worker (por exemplo, no PC aberto como ficheiro): descarregar como antes
+  var nomeFicheiro = (nome || "lembretes").replace(/[\\\/:*?"<>|]/g, "").trim() || "lembretes";
   var ligacao = document.createElement("a");
   ligacao.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(texto);
   ligacao.download = nomeFicheiro + ".ics";
@@ -1659,7 +1681,7 @@ setInterval(function () {
 // Entrada suave dos cartões ao abrir a app
 animarEntrada(document.getElementById("lista-proximos"));
 
-// Service worker (para funcionar sem internet)
-if ("serviceWorker" in navigator && location.protocol === "https:") {
+// Service worker (para funcionar sem internet e para abrir os .ics)
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   navigator.serviceWorker.register("sw.js");
 }
