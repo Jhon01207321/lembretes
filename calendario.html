@@ -30,6 +30,7 @@
       color: rgba(255, 255, 255, 0.6);
     }
     button {
+      width: 260px;
       height: 52px;
       padding: 0 28px;
       border: none;
@@ -39,11 +40,18 @@
       font-size: 16px;
       font-weight: 600;
     }
+    /* Botão secundário: só texto */
+    button.secundario {
+      background: none;
+      color: rgba(255, 255, 255, 0.6);
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
   <p id="mensagem">A abrir o Calendário…</p>
-  <button id="botao" hidden>Abrir no Calendário</button>
+  <button id="voltar">Voltar à app</button>
+  <button id="botao" class="secundario" hidden>Abrir o Calendário outra vez</button>
 
   <script>
     /* Esta página abre numa janela do Safari por cima da app instalada,
@@ -78,7 +86,7 @@
         return cache.put("calendario.ics", resposta);
       }).then(function () {
         location.href = "calendario.ics?n=" + Date.now();
-        mensagem.textContent = "Depois de adicionares, fecha esta janela.";
+        mensagem.textContent = "Depois de adicionares, a app volta sozinha.";
         botao.hidden = false;
       });
     }
@@ -86,9 +94,34 @@
     // Sem service worker: abrir o ficheiro diretamente
     function abrirSemServiceWorker() {
       location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(texto);
-      mensagem.textContent = "Depois de adicionares, fecha esta janela.";
+      mensagem.textContent = "Depois de adicionares, a app volta sozinha.";
       botao.hidden = false;
     }
+
+    // Voltar à app (aos Próximos)
+    function voltarAApp() {
+      location.replace("index.html");
+    }
+    document.getElementById("voltar").addEventListener("click", voltarAApp);
+
+    // Voltar sozinha: quando o ecrã do Calendário abre, esta página perde o foco;
+    // quando esse ecrã fecha (Adicionar ou Cancelar), a página volta a ter foco e regressa à app
+    var calendarioAberto = false;
+    function quandoSai() {
+      calendarioAberto = true;
+    }
+    function quandoVolta() {
+      if (calendarioAberto) {
+        calendarioAberto = false;
+        setTimeout(voltarAApp, 300);
+      }
+    }
+    window.addEventListener("blur", quandoSai);
+    window.addEventListener("focus", quandoVolta);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) quandoSai();
+      else quandoVolta();
+    });
 
     botao.addEventListener("click", function () {
       if (navigator.serviceWorker && navigator.serviceWorker.controller) abrir();
