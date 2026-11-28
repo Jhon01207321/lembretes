@@ -1301,13 +1301,18 @@ function descarregarIcs(itens, nome) {
 // como se viesse da internet, e assim o iPhone abre o ecrã do Calendário.
 function abrirIcs(texto, nome) {
   // Na app instalada no ecrã principal, o iPhone não abre ficheiros de calendário.
-  // Por isso abre-se a página calendario.html no Safari (com o evento no endereço),
-  // e é lá que aparece o ecrã "Adicionar ao calendário".
-  // "x-safari-" no início do endereço faz o iPhone abrir o Safari.
+  // Por isso abre-se a página calendario.html numa janela por cima da app
+  // (target "_blank" na app instalada abre uma janela do Safari dentro da app,
+  // sem sair dela), e é lá que aparece o ecrã "Adicionar ao calendário".
   if (instalada) {
     var pagina = new URL("calendario.html", location.href).href;
-    // "?n=" muda sempre, para o Safari carregar a página de novo
-    location.href = "x-safari-" + pagina + "?n=" + Date.now() + "#" + encodeURIComponent(texto);
+    // "?n=" muda sempre, para a página carregar de novo
+    var endereco = pagina + "?n=" + Date.now() + "#" + encodeURIComponent(texto);
+    var janela = window.open(endereco, "_blank");
+    if (!janela) {
+      // Se a janela não abrir, abre no Safari
+      location.href = "x-safari-" + endereco;
+    }
     return;
   }
 

@@ -3,13 +3,13 @@
    Em cada atualização sobe a VERSAO (e o "?v=" no index.html).
    ========================================= */
 
-var VERSAO = "lembretes-v26";
+var VERSAO = "lembretes-v27";
 
 var FICHEIROS = [
   "./",
   "index.html",
-  "style.css?v=26",
-  "app.js?v=26",
+  "style.css?v=27",
+  "app.js?v=27",
   "manifest.json",
   "calendario.html",
   "icon-180.png",
