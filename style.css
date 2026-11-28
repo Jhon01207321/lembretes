@@ -1526,3 +1526,24 @@ textarea.campo {
 .cal-lista .grupo + .grupo {
   margin-top: 8px;
 }
+
+/* ---------- Animação das barras dos Períodos ---------- */
+/* Ao entrar no separador (e ao abrir um período), a barra enche desde o início
+   até à percentagem certa, um bocadinho depois do cartão aparecer */
+@keyframes encher {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.periodo-barra span {
+  transform-origin: left center;
+}
+
+.anima-entrada .periodo-barra span {
+  animation: encher 0.9s var(--suave) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms + 200ms);
+}
+
+.folha .periodo-barra.grande span {
+  animation: encher 0.9s var(--suave) 0.15s backwards;
+}
