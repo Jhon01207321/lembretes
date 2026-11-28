@@ -1433,14 +1433,6 @@ function mostrarDefinicoes() {
     '<span class="linha-valor">' + (geral ? textoAviso(geral) : "Desligado") + "</span></button>";
   html += "</div>";
 
-  html += '<div class="seccao-titulo">Aspeto</div>';
-  html += '<div class="linhas">';
-  // Interruptor (desliza para a direita quando está ligado)
-  html += '<button class="linha" data-def="brilho">' +
-    '<span class="linha-nome">Brilho com movimento</span>' +
-    '<span class="interruptor' + (dados.definicoes.brilhoMovimento ? " ligado" : "") + '" id="interruptor-brilho"><span></span></span></button>';
-  html += "</div>";
-
   html += '<div class="seccao-titulo">Cópia de segurança</div>';
   html += '<div class="linhas">';
   html += '<button class="linha" data-def="exportar">' +
@@ -1493,29 +1485,6 @@ document.getElementById("lista-definicoes").addEventListener("click", function (
 
   if (acao === "importar") {
     document.getElementById("ficheiro-copia").click();
-  }
-
-  if (acao === "brilho") {
-    // O interruptor muda logo (sem redesenhar o ecrã, para a bolinha deslizar)
-    var interruptor = document.getElementById("interruptor-brilho");
-    if (dados.definicoes.brilhoMovimento) {
-      interruptor.classList.remove("ligado");
-      dados.definicoes.brilhoMovimento = false;
-      desligarBrilho();
-      guardarDados();
-    } else {
-      interruptor.classList.add("ligado");
-      // O iPhone só deixa pedir autorização dentro de um toque, por isso é aqui
-      pedirSensores().then(function (autorizado) {
-        if (autorizado) {
-          dados.definicoes.brilhoMovimento = true;
-          ligarBrilho();
-          guardarDados();
-        } else {
-          interruptor.classList.remove("ligado"); // não deixou: volta a desligado
-        }
-      });
-    }
   }
 
   if (acao === "aviso-geral") {
@@ -1630,120 +1599,7 @@ function importarCopia() {
 }
 
 
-/* ---------- 14. Brilho com movimento ---------- */
-// A borda de vidro tem uma zona mais branca. O ângulo dessa luz (--luz-angulo)
-// muda conforme o telemóvel se inclina, como se a luz batesse no vidro.
-// No PC (moldura do iPhone) não há sensores, por isso a luz segue o rato.
-
-var ANGULO_BASE = 150;   // luz em cima à esquerda (telemóvel direito)
-var luzAtual = ANGULO_BASE;
-var luzAlvo = ANGULO_BASE;
-var luzAAnimar = false;
-var brilhoLigado = false;
-
-// Direção da luz (x, y) -> ângulo do gradiente em graus
-// (o ponto branco fica do lado de onde vem a luz)
-function anguloDaLuz(x, y) {
-  var graus = Math.atan2(x, -y) * 180 / Math.PI; // 0 = luz de cima, 90 = da direita
-  return graus + 180;
-}
-
-// Anda devagar até ao ângulo novo (assim não treme)
-function animarLuz() {
-  var diferenca = luzAlvo - luzAtual;
-  // Ir pelo caminho mais curto à volta do círculo
-  if (diferenca > 180) diferenca -= 360;
-  if (diferenca < -180) diferenca += 360;
-  luzAtual += diferenca * 0.12;
-  document.documentElement.style.setProperty("--luz-angulo", luzAtual.toFixed(1) + "deg");
-  if (Math.abs(diferenca) > 0.2) {
-    requestAnimationFrame(animarLuz);
-  } else {
-    luzAAnimar = false;
-  }
-}
-
-function mudarLuz(angulo) {
-  luzAlvo = angulo;
-  if (!luzAAnimar) {
-    luzAAnimar = true;
-    requestAnimationFrame(animarLuz);
-  }
-}
-
-// Limita um número entre -1 e 1
-function limitar(n) {
-  return Math.max(-1, Math.min(1, n));
-}
-
-// iPhone: gamma = inclinação esquerda/direita, beta = frente/trás
-function aoInclinar(e) {
-  if (e.gamma === null || e.beta === null) {
-    return;
-  }
-  // Com o telemóvel direito (beta perto de 50°) a luz vem de cima à esquerda
-  var x = -0.6 - limitar(e.gamma / 35);
-  var y = -1 + limitar((e.beta - 50) / 50) * 0.8;
-  mudarLuz(anguloDaLuz(x, y));
-}
-
-// PC: a luz vem do sítio onde está o rato
-function aoMexerRato(e) {
-  if (!document.documentElement.classList.contains("moldura")) {
-    return;
-  }
-  var caixa = document.getElementById("app").getBoundingClientRect();
-  var x = (e.clientX - (caixa.left + caixa.width / 2)) / (caixa.width / 2);
-  var y = (e.clientY - (caixa.top + caixa.height / 2)) / (caixa.height / 2);
-  mudarLuz(anguloDaLuz(x, y));
-}
-
-// Pedir autorização aos sensores (só o iPhone pede; tem de ser dentro de um toque)
-function pedirSensores() {
-  if (typeof DeviceOrientationEvent !== "undefined" &&
-      typeof DeviceOrientationEvent.requestPermission === "function") {
-    return DeviceOrientationEvent.requestPermission()
-      .then(function (resposta) { return resposta === "granted"; })
-      .catch(function () { return false; });
-  }
-  return Promise.resolve(true); // PC e outros: não precisa de autorização
-}
-
-function ligarBrilho() {
-  if (brilhoLigado) {
-    return;
-  }
-  brilhoLigado = true;
-  window.addEventListener("deviceorientation", aoInclinar);
-  window.addEventListener("mousemove", aoMexerRato);
-}
-
-function desligarBrilho() {
-  brilhoLigado = false;
-  window.removeEventListener("deviceorientation", aoInclinar);
-  window.removeEventListener("mousemove", aoMexerRato);
-  mudarLuz(ANGULO_BASE); // volta à luz de sempre
-}
-
-// Ao abrir a app com o brilho ligado: no iPhone a autorização pode ter de ser
-// confirmada outra vez, e isso só pode acontecer no primeiro toque no ecrã
-// (se já estava autorizada, não aparece nenhum aviso)
-if (dados.definicoes.brilhoMovimento) {
-  if (typeof DeviceOrientationEvent !== "undefined" &&
-      typeof DeviceOrientationEvent.requestPermission === "function") {
-    document.addEventListener("click", function primeiroToque() {
-      document.removeEventListener("click", primeiroToque);
-      pedirSensores().then(function (autorizado) {
-        if (autorizado) ligarBrilho();
-      });
-    });
-  } else {
-    ligarBrilho();
-  }
-}
-
-
-/* ---------- 15. Arranque ---------- */
+/* ---------- 14. Arranque ---------- */
 
 atualizarEcras();
 
